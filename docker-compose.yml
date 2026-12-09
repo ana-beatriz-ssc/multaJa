@@ -64,6 +64,7 @@ services:
       DB_URL: jdbc:postgresql://db-auth:5432/multaja_auth
       DB_USUARIO: ${DB_AUTH_USUARIO:-multaja}
       DB_SENHA: ${DB_AUTH_SENHA:-multaja_auth_senha}
+      TOKEN_INTERNO: ${TOKEN_INTERNO:-troque-este-token-interno-por-um-valor-aleatorio}
       JWT_SEGREDO: ${JWT_SEGREDO:-troque-este-segredo-por-um-valor-longo-e-aleatorio-123456}
     depends_on:
       db-auth:
@@ -81,6 +82,7 @@ services:
       DB_URL: jdbc:postgresql://db-notificacao:5432/multaja_notificacao
       DB_USUARIO: ${DB_NOTIFICACAO_USUARIO:-multaja}
       DB_SENHA: ${DB_NOTIFICACAO_SENHA:-multaja_notificacao_senha}
+      TOKEN_INTERNO: ${TOKEN_INTERNO:-troque-este-token-interno-por-um-valor-aleatorio}
     depends_on:
       db-notificacao:
         condition: service_healthy
@@ -97,6 +99,7 @@ services:
       DB_URL: jdbc:postgresql://db-contestacao:5432/multaja_contestacao
       DB_USUARIO: ${DB_CONTESTACAO_USUARIO:-multaja}
       DB_SENHA: ${DB_CONTESTACAO_SENHA:-multaja_contestacao_senha}
+      TOKEN_INTERNO: ${TOKEN_INTERNO:-troque-este-token-interno-por-um-valor-aleatorio}
     depends_on:
       db-contestacao:
         condition: service_healthy

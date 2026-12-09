@@ -61,3 +61,6 @@ management:
     web:
       exposure:
         include: health
+
+seguranca:
+  token-interno: ${TOKEN_INTERNO:token-interno-apenas-para-desenvolvimento-local}

@@ -1,5 +1,6 @@
 package br.com.multaja.gateway.filtro;
 
+import br.com.multaja.api.CabecalhosInternos;
 import br.com.multaja.api.CabecalhosUsuario;
 import br.com.multaja.util.jwt.DadosToken;
 import br.com.multaja.util.jwt.JwtUtil;
@@ -96,6 +97,8 @@ public class FiltroAutenticacao implements GlobalFilter, Ordered {
                 .filter(nome -> nome.regionMatches(true, 0, CabecalhosUsuario.PREFIXO, 0, CabecalhosUsuario.PREFIXO.length()))
                 .toList();
         nomes.forEach(cabecalhos::remove);
+        // o token interno so circula entre os microsservicos; um cliente nunca pode envia-lo
+        cabecalhos.remove(CabecalhosInternos.TOKEN);
     }
 
     private Mono<Void> responderErro(ServerWebExchange exchange, HttpStatus status, String mensagem) {

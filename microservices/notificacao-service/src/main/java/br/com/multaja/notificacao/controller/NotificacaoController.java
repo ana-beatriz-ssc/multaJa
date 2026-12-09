@@ -5,6 +5,7 @@ import br.com.multaja.api.dto.NotificacaoDTO;
 import br.com.multaja.api.enums.StatusNotificacao;
 import br.com.multaja.notificacao.dto.NovaNotificacaoDTO;
 import br.com.multaja.notificacao.service.NotificacaoService;
+import br.com.multaja.util.seguranca.UsoInterno;
 import br.com.multaja.util.seguranca.UsuarioAutenticado;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -48,7 +49,8 @@ public class NotificacaoController {
         return notificacaoService.buscar(usuario, id);
     }
 
-    // uso interno do contestacao-service, bloqueado no gateway
+    // uso interno do contestacao-service: exige o token interno e tambem e bloqueado no gateway
+    @UsoInterno
     @PatchMapping("/{id}/status")
     public NotificacaoDTO alterarStatus(@PathVariable Long id, @Valid @RequestBody AlteracaoStatusDTO dados) {
         return notificacaoService.alterarStatus(id, dados.status());

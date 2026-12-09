@@ -2,6 +2,7 @@ package br.com.multaja.auth.controller;
 
 import br.com.multaja.api.dto.UnidadeDTO;
 import br.com.multaja.auth.service.UnidadeService;
+import br.com.multaja.util.seguranca.UsoInterno;
 import br.com.multaja.util.seguranca.UsuarioAutenticado;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +26,8 @@ public class UnidadeController {
         return unidadeService.listar(usuario);
     }
 
-    // uso interno: consultado pelos outros servicos via feign, bloqueado no gateway
+    // uso interno: consultado pelos outros servicos via feign; exige o token interno e e bloqueado no gateway
+    @UsoInterno
     @GetMapping("/{id}")
     public UnidadeDTO buscar(@PathVariable Long id) {
         return unidadeService.buscar(id);
