@@ -1,0 +1,171 @@
+### MultaJá: roteiro de requisições pelo gateway
+### Use com a extensão REST Client do VS Code (ou como referência no Postman/curl).
+### Execute na ordem: cada login guarda o token usado nas requisições seguintes.
+### IDs das unidades em banco novo: 1 = A-101 (Ana), 2 = A-102 (Ana), 3 = B-201 (Bruno), 4 = C-301 (Carla).
+
+@api = http://localhost:8080/api
+
+### 1. Login do administrador (200)
+# @name loginAdmin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email": "admin@multaja.com", "senha": "Admin@123"}
+
+### 2. Login da proprietária Ana (200)
+# @name loginAna
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email": "ana@multaja.com", "senha": "Prop@123"}
+
+### 3. Login do proprietário Bruno (200)
+# @name loginBruno
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email": "bruno@multaja.com", "senha": "Prop@123"}
+
+### 4. Senha errada (401)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email": "ana@multaja.com", "senha": "errada"}
+
+### 5. Sem token (401)
+GET {{api}}/notificacoes
+
+@admin = {{loginAdmin.response.body.token}}
+@ana = {{loginAna.response.body.token}}
+@bruno = {{loginBruno.response.body.token}}
+
+### 6. Administrador lista as unidades (200)
+GET {{api}}/unidades
+Authorization: Bearer {{admin}}
+
+### 7. Proprietária não lista unidades (403)
+GET {{api}}/unidades
+Authorization: Bearer {{ana}}
+
+### 8. Rota interna bloqueada no gateway (404)
+PATCH {{api}}/notificacoes/1/status
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"status": "ENCERRADA"}
+
+### 9. RF-A02: administrador registra notificação para A-101 (201, Pendente)
+# @name nova
+POST {{api}}/notificacoes
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"unidadeId": 1, "tipoInfracao": "BARULHO", "descricao": "Som alto após as 22h.", "dataOcorrencia": "2026-12-08"}
+
+@notificacao = {{nova.response.body.id}}
+
+### 10. Proprietária não registra notificação (403)
+POST {{api}}/notificacoes
+Authorization: Bearer {{ana}}
+Content-Type: application/json
+
+{"unidadeId": 1, "tipoInfracao": "LIXO", "descricao": "Teste.", "dataOcorrencia": "2026-12-08"}
+
+### 11. Descrição vazia (400)
+POST {{api}}/notificacoes
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"unidadeId": 1, "tipoInfracao": "LIXO", "descricao": "", "dataOcorrencia": "2026-12-08"}
+
+### 12. RF-A03: listagem filtrada por unidade e status (200)
+GET {{api}}/notificacoes?unidadeId=1&status=PENDENTE
+Authorization: Bearer {{admin}}
+
+### 13. RF-P02: Ana vê apenas as notificações das suas unidades (200)
+GET {{api}}/notificacoes
+Authorization: Bearer {{ana}}
+
+### 14. Bruno não acessa notificação da Ana (403)
+GET {{api}}/notificacoes/{{notificacao}}
+Authorization: Bearer {{bruno}}
+
+### 15. RF-P03: Ana contesta dentro do prazo (201, Aguardando análise)
+# @name contestacao
+POST {{api}}/contestacoes
+Authorization: Bearer {{ana}}
+Content-Type: application/json
+
+{"notificacaoId": {{notificacao}}, "texto": "Não houve barulho nesse horário."}
+
+@contestacaoId = {{contestacao.response.body.id}}
+
+### 16. Notificação agora está Contestada, com contestacaoAberta = true (200)
+GET {{api}}/notificacoes/{{notificacao}}
+Authorization: Bearer {{ana}}
+
+### 17. Segunda contestação para a mesma notificação (409)
+POST {{api}}/contestacoes
+Authorization: Bearer {{ana}}
+Content-Type: application/json
+
+{"notificacaoId": {{notificacao}}, "texto": "Segunda tentativa."}
+
+### 18. Administrador não contesta (403)
+POST {{api}}/contestacoes
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"notificacaoId": {{notificacao}}, "texto": "Teste."}
+
+### 19. RF-A04: administrador vê a contestação no detalhe (200)
+GET {{api}}/contestacoes/notificacao/{{notificacao}}
+Authorization: Bearer {{admin}}
+
+### 20. Rejeitar sem justificativa (400)
+PUT {{api}}/contestacoes/{{contestacaoId}}/resposta
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"decisao": "REJEITAR", "justificativa": "  "}
+
+### 21. Proprietária não responde contestação (403)
+PUT {{api}}/contestacoes/{{contestacaoId}}/resposta
+Authorization: Bearer {{ana}}
+Content-Type: application/json
+
+{"decisao": "ACEITAR"}
+
+### 22. RF-A05: administrador rejeita com justificativa (200, Rejeitada)
+PUT {{api}}/contestacoes/{{contestacaoId}}/resposta
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"decisao": "REJEITAR", "justificativa": "O porteiro registrou a ocorrência às 23h10."}
+
+### 23. Responder de novo (409)
+PUT {{api}}/contestacoes/{{contestacaoId}}/resposta
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{"decisao": "ACEITAR"}
+
+### 24. RF-P04: Ana vê o resultado e a justificativa (200)
+GET {{api}}/contestacoes/notificacao/{{notificacao}}
+Authorization: Bearer {{ana}}
+
+### 25. Notificação encerrada (200, Encerrada)
+GET {{api}}/notificacoes/{{notificacao}}
+Authorization: Bearer {{ana}}
+
+### 26. Bruno não vê a contestação da Ana (403)
+GET {{api}}/contestacoes/notificacao/{{notificacao}}
+Authorization: Bearer {{bruno}}
+
+### 27. Prazo expirado: liste as notificações da Ana (passo 13), pegue o id da que foi
+### registrada há 10 dias pelo seed e troque abaixo. Esperado: 422.
+POST {{api}}/contestacoes
+Authorization: Bearer {{ana}}
+Content-Type: application/json
+
+{"notificacaoId": 2, "texto": "Contestação fora do prazo."}

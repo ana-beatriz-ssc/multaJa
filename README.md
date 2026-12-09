@@ -21,7 +21,7 @@ docker compose up --build
 
 Para rodar em segundo plano, use `docker compose up --build -d`. Na primeira execução o build leva alguns minutos, porque as dependências do Gradle e do npm são baixadas dentro dos containers.
 
-As variáveis sensíveis (segredo do JWT e senhas dos bancos) têm valores padrão no `docker-compose.yml`, para que o sistema suba sem configuração adicional. Para usar valores próprios, copie o `.env.example` para `.env` e ajuste os valores antes de subir.
+As variáveis sensíveis (segredo do JWT, token interno entre serviços e senhas dos bancos) têm valores padrão no `docker-compose.yml`, para que o sistema suba sem configuração adicional. Para usar valores próprios, copie o `.env.example` para `.env` e ajuste os valores antes de subir.
 
 Para derrubar os containers:
 
@@ -39,7 +39,7 @@ Para apagar também os dados dos bancos, use `docker compose down -v`.
 | API (gateway) | http://localhost:8080/api |
 | Painel do Eureka | http://localhost:8761 |
 
-Os bancos e os microsserviços não são expostos para fora da rede `multaja-net`. Toda chamada à API passa pelo gateway, que valida o token JWT.
+Os bancos e os microsserviços não são expostos para fora da rede `multaja-net`. Toda chamada à API passa pelo gateway, que valida o token JWT. As rotas usadas só entre serviços exigem também o token interno (`TOKEN_INTERNO`).
 
 ## Credenciais do seed
 
@@ -56,13 +56,17 @@ O seed também cria notificações de demonstração: uma pendente dentro do pra
 
 ### Testes automatizados (JUnit 5 + Mockito)
 
-Os testes das regras de negócio de contestação ficam em `microservices/contestacao-service/src/test`. Para rodar todos os testes e o build completo, é preciso ter o JDK 17 instalado:
+Cada módulo tem testes das suas regras: prazo de contestação (`api`), JWT e token interno (`util`), login (`auth-service`), registro, acesso e status das notificações (`notificacao-service`), contestação e resposta (`contestacao-service`) e o filtro de autenticação do gateway. Para rodar todos os testes e o build completo, é preciso ter o JDK 17 instalado:
 
 ```bash
 ./gradlew build
 ```
 
 No Windows, use `gradlew.bat build`.
+
+### Requisições manuais
+
+O arquivo [docs/requests.http](docs/requests.http) tem o fluxo completo, requisito por requisito, para a extensão REST Client do VS Code. Também serve de referência de método, URL e corpo no Postman ou no curl.
 
 ### Build do frontend
 
@@ -97,8 +101,11 @@ spring-cloud/
   gateway/                 entrada única da API e validação do JWT (porta 8080)
 frontend/                  React + Vite + TypeScript servido por Nginx (porta 3000)
 scripts/                   teste ponta a ponta
+docs/                      arquitetura e roteiro de requisições
 docker-compose.yml         orquestração dos containers
 .env.example               exemplo de variáveis de ambiente
 ```
 
 Cada microsserviço segue as camadas `controller`, `service`, `repository`, `entity`, `dto` e, quando há comunicação com outro serviço, `client` (interfaces OpenFeign protegidas por circuit breaker do Resilience4j).
+
+A descrição completa da arquitetura (diagrama, comunicação entre os serviços, controle de acesso, fluxo da contestação, rastreabilidade dos requisitos e limitações) está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
