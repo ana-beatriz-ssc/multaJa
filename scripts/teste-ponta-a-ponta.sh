@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 
 BASE="${GATEWAY_URL:-http://localhost:8080}/api"
 ARQUIVO_RESPOSTA="$(mktemp)"
-trap 'rm -f "$ARQUIVO_RESPOSTA"' EXIT
+ARQUIVO_CORPO="$(mktemp)"
+trap 'rm -f "$ARQUIVO_RESPOSTA" "$ARQUIVO_CORPO"' EXIT
 
 TOTAL=0
 FALHAS=0
@@ -33,7 +34,11 @@ requisitar() {
   local argumentos=(-s -o "$ARQUIVO_RESPOSTA" -w '%{http_code}' -X "$metodo" "$BASE$caminho"
     -H 'Content-Type: application/json')
   [ -n "$token" ] && argumentos+=(-H "Authorization: Bearer $token")
-  [ -n "$corpo" ] && argumentos+=(--data-binary "$corpo")
+  if [ -n "$corpo" ]; then
+    # o corpo vai por arquivo para preservar o utf-8 em qualquer terminal
+    printf '%s' "$corpo" > "$ARQUIVO_CORPO"
+    argumentos+=(--data-binary "@$ARQUIVO_CORPO")
+  fi
   STATUS="$(curl "${argumentos[@]}")"
   CORPO="$(cat "$ARQUIVO_RESPOSTA")"
 }

@@ -1,4 +1,4 @@
-name: multaja
+name: multaja-sistema
 
 x-eureka: &eureka
   EUREKA_URL: http://eureka-server:8761/eureka/
