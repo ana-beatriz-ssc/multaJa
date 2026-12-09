@@ -103,4 +103,14 @@ public class Notificacao {
     public void setStatus(StatusNotificacao status) {
         this.status = status;
     }
+
+    public void atualizarDados(Long unidadeId, String unidadeIdentificacao, Long proprietarioId,
+                               TipoInfracao tipoInfracao, String descricao, LocalDate dataOcorrencia) {
+        this.unidadeId = unidadeId;
+        this.unidadeIdentificacao = unidadeIdentificacao;
+        this.proprietarioId = proprietarioId;
+        this.tipoInfracao = tipoInfracao;
+        this.descricao = descricao;
+        this.dataOcorrencia = dataOcorrencia;
+    }
 }

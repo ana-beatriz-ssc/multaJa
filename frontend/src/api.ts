@@ -36,6 +36,7 @@ export function salvarSessao(sessao: Sessao | null) {
 function mensagemPadrao(status: number): string {
   if (status === 403) return 'Você não tem permissão para realizar esta ação.';
   if (status === 404) return 'O recurso solicitado não foi encontrado.';
+  if (status === 429) return 'Muitas tentativas em pouco tempo. Aguarde um instante e tente novamente.';
   if (status === 503) return 'Serviço temporariamente indisponível. Tente novamente em instantes.';
   if (status >= 500) return 'Ocorreu um erro no servidor. Tente novamente mais tarde.';
   return 'Não foi possível concluir a operação.';
@@ -96,6 +97,11 @@ export const api = {
   buscarNotificacao: (id: string) => requisicao<Notificacao>(`/notificacoes/${encodeURIComponent(id)}`),
 
   registrarNotificacao: (dados: NovaNotificacao) => requisicao<Notificacao>('/notificacoes', 'POST', dados),
+
+  editarNotificacao: (id: string, dados: NovaNotificacao) =>
+    requisicao<Notificacao>(`/notificacoes/${encodeURIComponent(id)}`, 'PUT', dados),
+
+  excluirNotificacao: (id: number) => requisicao<void>(`/notificacoes/${id}`, 'DELETE'),
 
   buscarContestacao: async (notificacaoId: string): Promise<Contestacao | null> => {
     try {

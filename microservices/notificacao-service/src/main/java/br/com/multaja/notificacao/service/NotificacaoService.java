@@ -81,8 +81,35 @@ public class NotificacaoService {
     }
 
     @Transactional
+    public NotificacaoDTO editar(UsuarioAutenticado usuario, Long id, NovaNotificacaoDTO dados) {
+        usuario.exigirPerfil(Perfil.ADMIN);
+        Notificacao notificacao = obterParaAlteracao(id);
+        exigirPendente(notificacao, "editadas");
+        UnidadeDTO unidade = unidadeIntegracao.buscarUnidade(dados.unidadeId());
+        notificacao.atualizarDados(
+                unidade.id(),
+                unidade.identificacao(),
+                unidade.proprietarioId(),
+                dados.tipoInfracao(),
+                dados.descricao().trim(),
+                dados.dataOcorrencia());
+        Notificacao salva = notificacaoRepository.save(notificacao);
+        log.info("Notificação {} editada.", id);
+        return paraDTO(salva);
+    }
+
+    @Transactional
+    public void excluir(UsuarioAutenticado usuario, Long id) {
+        usuario.exigirPerfil(Perfil.ADMIN);
+        Notificacao notificacao = obterParaAlteracao(id);
+        exigirPendente(notificacao, "excluídas");
+        notificacaoRepository.delete(notificacao);
+        log.info("Notificação {} excluída.", id);
+    }
+
+    @Transactional
     public NotificacaoDTO alterarStatus(Long id, StatusNotificacao novoStatus) {
-        Notificacao notificacao = obter(id);
+        Notificacao notificacao = obterParaAlteracao(id);
         StatusNotificacao atual = notificacao.getStatus();
         boolean permitido = (novoStatus == StatusNotificacao.CONTESTADA && atual == StatusNotificacao.PENDENTE)
                 || (novoStatus == StatusNotificacao.ENCERRADA && atual == StatusNotificacao.CONTESTADA);
@@ -99,6 +126,19 @@ public class NotificacaoService {
     private Notificacao obter(Long id) {
         return notificacaoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Notificação não encontrada."));
+    }
+
+    private Notificacao obterParaAlteracao(Long id) {
+        return notificacaoRepository.buscarParaAlteracao(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Notificação não encontrada."));
+    }
+
+    // depois de contestada, a notificacao precisa ficar como o proprietario a viu
+    private void exigirPendente(Notificacao notificacao, String acao) {
+        if (notificacao.getStatus() != StatusNotificacao.PENDENTE) {
+            throw new ConflitoException("Só notificações com status Pendente podem ser " + acao
+                    + ". Status atual: " + notificacao.getStatus().getRotulo() + ".");
+        }
     }
 
     private NotificacaoDTO paraDTO(Notificacao notificacao) {

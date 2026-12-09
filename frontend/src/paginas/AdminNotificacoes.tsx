@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, mensagemDeErro } from '../api';
 import { BadgeNotificacao, Carregando, Destaque, Erro, Layout, Resumo, Saudacao, Vazio } from '../componentes';
 import { formatarData, rotuloStatusNotificacao, rotuloTipo } from '../formatos';
@@ -18,6 +18,8 @@ function corresponde(n: Notificacao, busca: string): boolean {
 
 export default function AdminNotificacoes() {
   const navegar = useNavigate();
+  const localizacao = useLocation();
+  const [aviso] = useState((localizacao.state as { aviso?: string } | null)?.aviso ?? '');
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [unidadeId, setUnidadeId] = useState('');
   const [status, setStatus] = useState<StatusNotificacao | ''>('');
@@ -26,6 +28,11 @@ export default function AdminNotificacoes() {
   const [todas, setTodas] = useState<Notificacao[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+
+  // o aviso (ex.: notificacao excluida) aparece uma vez; limpar o state evita repeti-lo ao recarregar
+  useEffect(() => {
+    if (aviso) navegar(localizacao.pathname, { replace: true, state: null });
+  }, [aviso, localizacao.pathname, navegar]);
 
   useEffect(() => {
     api.listarUnidades().then(setUnidades).catch(() => setUnidades([]));
@@ -83,6 +90,12 @@ export default function AdminNotificacoes() {
           </Link>
         }
       />
+
+      {aviso && (
+        <div className="alerta alerta-sucesso" role="status">
+          <p>{aviso}</p>
+        </div>
+      )}
 
       {!carregando && !erro && (
         <>

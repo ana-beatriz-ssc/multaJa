@@ -9,10 +9,12 @@ import br.com.multaja.util.seguranca.UsoInterno;
 import br.com.multaja.util.seguranca.UsuarioAutenticado;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -47,6 +49,18 @@ public class NotificacaoController {
     @GetMapping("/{id}")
     public NotificacaoDTO buscar(UsuarioAutenticado usuario, @PathVariable Long id) {
         return notificacaoService.buscar(usuario, id);
+    }
+
+    @PutMapping("/{id}")
+    public NotificacaoDTO editar(UsuarioAutenticado usuario, @PathVariable Long id,
+                                 @Valid @RequestBody NovaNotificacaoDTO dados) {
+        return notificacaoService.editar(usuario, id, dados);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluir(UsuarioAutenticado usuario, @PathVariable Long id) {
+        notificacaoService.excluir(usuario, id);
     }
 
     // uso interno do contestacao-service: exige o token interno e tambem e bloqueado no gateway

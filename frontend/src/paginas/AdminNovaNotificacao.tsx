@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api, mensagemDeErro } from '../api';
 import { Campo, Carregando, Erro, Layout, LinkVoltar } from '../componentes';
 import { hojeIso, rotuloTipo } from '../formatos';
@@ -14,8 +14,11 @@ interface Erros {
   dataOcorrencia?: string;
 }
 
+// serve tanto para registrar (/nova) quanto para editar (/:id/editar) uma notificacao
 export default function AdminNovaNotificacao() {
   const navegar = useNavigate();
+  const { id } = useParams();
+  const editando = id !== undefined;
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erroCarga, setErroCarga] = useState('');
@@ -28,12 +31,24 @@ export default function AdminNovaNotificacao() {
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    api
-      .listarUnidades()
-      .then(setUnidades)
+    Promise.all([api.listarUnidades(), id !== undefined ? api.buscarNotificacao(id) : Promise.resolve(null)])
+      .then(([dadosUnidades, notificacao]) => {
+        setUnidades(dadosUnidades);
+        if (!notificacao) return;
+        if (notificacao.status !== 'PENDENTE') {
+          setErroCarga('Só notificações com status Pendente podem ser editadas.');
+          return;
+        }
+        setUnidadeId(String(notificacao.unidadeId));
+        setTipoInfracao(notificacao.tipoInfracao);
+        setDescricao(notificacao.descricao);
+        setDataOcorrencia(notificacao.dataOcorrencia);
+      })
       .catch((e) => setErroCarga(mensagemDeErro(e)))
       .finally(() => setCarregando(false));
-  }, []);
+  }, [id]);
+
+  const destinoCancelar = editando ? `/admin/notificacoes/${id}` : '/admin/notificacoes';
 
   function validar(): Erros {
     const resultado: Erros = {};
@@ -54,13 +69,14 @@ export default function AdminNovaNotificacao() {
     if (Object.keys(encontrados).length > 0 || !tipoInfracao) return;
     setEnviando(true);
     try {
-      const criada = await api.registrarNotificacao({
-        unidadeId: Number(unidadeId),
-        tipoInfracao,
-        descricao: descricao.trim(),
-        dataOcorrencia,
-      });
-      navegar(`/admin/notificacoes/${criada.id}`, { replace: true });
+      const dados = { unidadeId: Number(unidadeId), tipoInfracao, descricao: descricao.trim(), dataOcorrencia };
+      if (id !== undefined) {
+        await api.editarNotificacao(id, dados);
+        navegar(`/admin/notificacoes/${id}`, { replace: true, state: { aviso: 'Notificação atualizada.' } });
+      } else {
+        const criada = await api.registrarNotificacao(dados);
+        navegar(`/admin/notificacoes/${criada.id}`, { replace: true });
+      }
     } catch (e) {
       setErroEnvio(mensagemDeErro(e));
       setEnviando(false);
@@ -69,17 +85,24 @@ export default function AdminNovaNotificacao() {
 
   return (
     <Layout>
-      <LinkVoltar para="/admin/notificacoes" rotulo="Voltar às notificações" />
+      <LinkVoltar
+        para={destinoCancelar}
+        rotulo={editando ? 'Voltar à notificação' : 'Voltar às notificações'}
+      />
       <div className="pagina-topo">
         <div>
-          <p className="sobretitulo">Administração</p>
-          <h1>Nova notificação</h1>
-          <p className="descricao-pagina">A notificação será registrada como Pendente e vinculada ao proprietário da unidade.</p>
+          <p className="sobretitulo">{editando ? `Notificação nº ${id}` : 'Administração'}</p>
+          <h1>{editando ? 'Editar notificação' : 'Nova notificação'}</h1>
+          <p className="descricao-pagina">
+            {editando
+              ? 'Só é possível editar enquanto a notificação está Pendente. O prazo de contestação continua contando da data de registro.'
+              : 'A notificação será registrada como Pendente e vinculada ao proprietário da unidade.'}
+          </p>
         </div>
       </div>
 
       {carregando ? (
-        <Carregando mensagem="Carregando unidades…" />
+        <Carregando mensagem={editando ? 'Carregando notificação…' : 'Carregando unidades…'} />
       ) : erroCarga ? (
         <Erro mensagem={erroCarga} />
       ) : (
@@ -132,11 +155,13 @@ export default function AdminNovaNotificacao() {
           </Campo>
           {erroEnvio && <Erro mensagem={erroEnvio} />}
           <div className="acoes-formulario">
-            <button type="button" className="botao botao-discreto" onClick={() => navegar('/admin/notificacoes')}>
+            <button type="button" className="botao botao-discreto" onClick={() => navegar(destinoCancelar)}>
               Cancelar
             </button>
             <button type="submit" className="botao botao-primario" disabled={enviando}>
-              {enviando ? 'Registrando…' : 'Registrar notificação'}
+              {enviando
+                ? editando ? 'Salvando…' : 'Registrando…'
+                : editando ? 'Salvar alterações' : 'Registrar notificação'}
             </button>
           </div>
         </form>

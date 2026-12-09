@@ -149,7 +149,7 @@ class NotificacaoServiceTest {
     @Test
     void pendentePassaParaContestadaEContestadaParaEncerrada() {
         Notificacao notificacao = notificacao(10L, 1L, StatusNotificacao.PENDENTE);
-        when(notificacaoRepository.findById(10L)).thenReturn(Optional.of(notificacao));
+        when(notificacaoRepository.buscarParaAlteracao(10L)).thenReturn(Optional.of(notificacao));
         when(notificacaoRepository.save(notificacao)).thenReturn(notificacao);
 
         assertThat(service.alterarStatus(10L, StatusNotificacao.CONTESTADA).status()).isEqualTo(StatusNotificacao.CONTESTADA);
@@ -158,7 +158,7 @@ class NotificacaoServiceTest {
 
     @Test
     void naoPermitePularDePendenteParaEncerrada() {
-        when(notificacaoRepository.findById(10L)).thenReturn(Optional.of(notificacao(10L, 1L, StatusNotificacao.PENDENTE)));
+        when(notificacaoRepository.buscarParaAlteracao(10L)).thenReturn(Optional.of(notificacao(10L, 1L, StatusNotificacao.PENDENTE)));
 
         assertThatThrownBy(() -> service.alterarStatus(10L, StatusNotificacao.ENCERRADA))
                 .isInstanceOf(ConflitoException.class);
@@ -167,10 +167,77 @@ class NotificacaoServiceTest {
 
     @Test
     void naoPermiteReabrirNotificacaoEncerrada() {
-        when(notificacaoRepository.findById(10L)).thenReturn(Optional.of(notificacao(10L, 1L, StatusNotificacao.ENCERRADA)));
+        when(notificacaoRepository.buscarParaAlteracao(10L)).thenReturn(Optional.of(notificacao(10L, 1L, StatusNotificacao.ENCERRADA)));
 
         assertThatThrownBy(() -> service.alterarStatus(10L, StatusNotificacao.CONTESTADA))
                 .isInstanceOf(ConflitoException.class);
+    }
+
+    @Test
+    void administradorEditaNotificacaoPendenteETrocaDeUnidade() {
+        Notificacao notificacao = notificacao(10L, 1L, StatusNotificacao.PENDENTE);
+        OffsetDateTime registro = notificacao.getDataRegistro();
+        when(notificacaoRepository.buscarParaAlteracao(10L)).thenReturn(Optional.of(notificacao));
+        when(unidadeIntegracao.buscarUnidade(3L)).thenReturn(new UnidadeDTO(3L, "Bloco B — Apto 201", 3L, "Bruno"));
+        when(notificacaoRepository.save(notificacao)).thenReturn(notificacao);
+
+        NotificacaoDTO editada = service.editar(admin, 10L,
+                new NovaNotificacaoDTO(3L, TipoInfracao.LIXO, "  Lixo deixado na escada.  ", LocalDate.of(2026, 12, 2)));
+
+        assertThat(editada.unidadeId()).isEqualTo(3L);
+        assertThat(editada.unidadeIdentificacao()).isEqualTo("Bloco B — Apto 201");
+        assertThat(editada.proprietarioId()).isEqualTo(3L);
+        assertThat(editada.tipoInfracao()).isEqualTo(TipoInfracao.LIXO);
+        assertThat(editada.descricao()).isEqualTo("Lixo deixado na escada.");
+        assertThat(editada.dataOcorrencia()).isEqualTo(LocalDate.of(2026, 12, 2));
+        assertThat(editada.dataRegistro()).isEqualTo(registro);
+        assertThat(editada.status()).isEqualTo(StatusNotificacao.PENDENTE);
+    }
+
+    @Test
+    void naoPermiteEditarNotificacaoContestada() {
+        when(notificacaoRepository.buscarParaAlteracao(10L))
+                .thenReturn(Optional.of(notificacao(10L, 1L, StatusNotificacao.CONTESTADA)));
+
+        assertThatThrownBy(() -> service.editar(admin, 10L,
+                new NovaNotificacaoDTO(1L, TipoInfracao.LIXO, "Outra descrição.", LocalDate.of(2026, 12, 1))))
+                .isInstanceOf(ConflitoException.class);
+        verify(notificacaoRepository, never()).save(any());
+    }
+
+    @Test
+    void proprietarioNaoPodeEditarNemExcluir() {
+        assertThatThrownBy(() -> service.editar(ana, 10L,
+                new NovaNotificacaoDTO(1L, TipoInfracao.LIXO, "Descrição.", LocalDate.of(2026, 12, 1))))
+                .isInstanceOf(AcessoNegadoException.class);
+        assertThatThrownBy(() -> service.excluir(ana, 10L)).isInstanceOf(AcessoNegadoException.class);
+        verify(notificacaoRepository, never()).buscarParaAlteracao(anyLong());
+    }
+
+    @Test
+    void administradorExcluiNotificacaoPendente() {
+        Notificacao notificacao = notificacao(10L, 1L, StatusNotificacao.PENDENTE);
+        when(notificacaoRepository.buscarParaAlteracao(10L)).thenReturn(Optional.of(notificacao));
+
+        service.excluir(admin, 10L);
+
+        verify(notificacaoRepository).delete(notificacao);
+    }
+
+    @Test
+    void naoPermiteExcluirNotificacaoEncerrada() {
+        when(notificacaoRepository.buscarParaAlteracao(10L))
+                .thenReturn(Optional.of(notificacao(10L, 1L, StatusNotificacao.ENCERRADA)));
+
+        assertThatThrownBy(() -> service.excluir(admin, 10L)).isInstanceOf(ConflitoException.class);
+        verify(notificacaoRepository, never()).delete(any(Notificacao.class));
+    }
+
+    @Test
+    void excluirNotificacaoInexistenteRetorna404() {
+        when(notificacaoRepository.buscarParaAlteracao(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.excluir(admin, 99L)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
     private Notificacao notificacao(Long id, Long unidadeId, StatusNotificacao status) {

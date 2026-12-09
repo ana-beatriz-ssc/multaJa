@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, mensagemDeErro } from '../api';
 import { BadgeContestacao, Campo, Carregando, Dado, DialogoConfirmacao, Erro, Layout, LinkVoltar } from '../componentes';
 import { formatarDataHora } from '../formatos';
@@ -8,6 +8,9 @@ import DadosNotificacao from './DadosNotificacao';
 
 export default function AdminDetalhe() {
   const { id = '' } = useParams();
+  const navegar = useNavigate();
+  const localizacao = useLocation();
+  const avisoRecebido = (localizacao.state as { aviso?: string } | null)?.aviso ?? '';
   const [notificacao, setNotificacao] = useState<Notificacao | null>(null);
   const [contestacao, setContestacao] = useState<Contestacao | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -17,7 +20,14 @@ export default function AdminDetalhe() {
   const [decisao, setDecisao] = useState<Decisao | null>(null);
   const [processando, setProcessando] = useState(false);
   const [erroAcao, setErroAcao] = useState('');
-  const [sucesso, setSucesso] = useState('');
+  const [sucesso, setSucesso] = useState(avisoRecebido);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState('');
+
+  // o aviso vindo da edicao aparece uma vez; limpar o state evita repeti-lo ao recarregar a pagina
+  useEffect(() => {
+    if (avisoRecebido) navegar(localizacao.pathname, { replace: true, state: null });
+  }, [avisoRecebido, localizacao.pathname, navegar]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -38,6 +48,23 @@ export default function AdminDetalhe() {
   }, [carregar]);
 
   const cancelar = useCallback(() => setDecisao(null), []);
+  const cancelarExclusao = useCallback(() => setConfirmandoExclusao(false), []);
+
+  async function excluir() {
+    if (!notificacao) return;
+    setProcessando(true);
+    try {
+      await api.excluirNotificacao(notificacao.id);
+      navegar('/admin/notificacoes', {
+        replace: true,
+        state: { aviso: `Notificação nº ${notificacao.id} excluída.` },
+      });
+    } catch (e) {
+      setErroExclusao(mensagemDeErro(e));
+      setConfirmandoExclusao(false);
+      setProcessando(false);
+    }
+  }
 
   function solicitar(escolha: Decisao) {
     setErroAcao('');
@@ -85,7 +112,26 @@ export default function AdminDetalhe() {
               <p className="sobretitulo">Notificação nº {notificacao.id}</p>
               <h1>{notificacao.unidadeIdentificacao}</h1>
             </div>
+            {notificacao.status === 'PENDENTE' && (
+              <div className="acoes-formulario">
+                <button
+                  type="button"
+                  className="botao botao-perigo-contorno"
+                  onClick={() => {
+                    setErroExclusao('');
+                    setSucesso('');
+                    setConfirmandoExclusao(true);
+                  }}
+                >
+                  Excluir
+                </button>
+                <Link to={`/admin/notificacoes/${notificacao.id}/editar`} className="botao botao-discreto">
+                  Editar
+                </Link>
+              </div>
+            )}
           </div>
+          {erroExclusao && <Erro mensagem={erroExclusao} />}
           {sucesso && (
             <div className="alerta alerta-sucesso" role="status">
               <p>{sucesso}</p>
@@ -158,6 +204,17 @@ export default function AdminDetalhe() {
               processando={processando}
               aoConfirmar={confirmar}
               aoCancelar={cancelar}
+            />
+          )}
+          {confirmandoExclusao && (
+            <DialogoConfirmacao
+              titulo="Excluir notificação?"
+              mensagem={`A notificação nº ${notificacao.id} será removida e o proprietário deixará de vê-la. Esta ação não pode ser desfeita.`}
+              rotuloConfirmar="Excluir"
+              perigo
+              processando={processando}
+              aoConfirmar={excluir}
+              aoCancelar={cancelarExclusao}
             />
           )}
         </>
