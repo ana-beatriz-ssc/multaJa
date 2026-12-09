@@ -1,12 +1,18 @@
 import { BadgeNotificacao, Dado } from '../componentes';
 import { formatarData, formatarDataHora, rotuloTipo } from '../formatos';
+import { IconeTipo } from '../icones';
 import type { Notificacao } from '../tipos';
 
 export default function DadosNotificacao({ notificacao }: { notificacao: Notificacao }) {
   return (
     <section className="painel">
       <div className="painel-topo">
-        <h2>Dados da notificação</h2>
+        <div className="painel-titulo">
+          <span className={`icone-tipo icone-tipo-${notificacao.tipoInfracao.toLowerCase()}`}>
+            <IconeTipo tipo={notificacao.tipoInfracao} tamanho={20} />
+          </span>
+          <h2>Dados da notificação</h2>
+        </div>
         <BadgeNotificacao status={notificacao.status} />
       </div>
       <dl className="dados">
