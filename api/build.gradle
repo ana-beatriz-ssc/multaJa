@@ -5,3 +5,7 @@ plugins {
 dependencies {
     api 'jakarta.validation:jakarta.validation-api'
 }
+
+dependencies {
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
