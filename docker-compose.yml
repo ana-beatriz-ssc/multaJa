@@ -1,0 +1,144 @@
+name: multaja
+
+x-eureka: &eureka
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  TZ: America/Sao_Paulo
+
+x-healthcheck-banco: &healthcheck-banco
+  test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+  interval: 5s
+  timeout: 5s
+  retries: 20
+
+services:
+  db-auth:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: multaja_auth
+      POSTGRES_USER: ${DB_AUTH_USUARIO:-multaja}
+      POSTGRES_PASSWORD: ${DB_AUTH_SENHA:-multaja_auth_senha}
+    volumes:
+      - dados-auth:/var/lib/postgresql/data
+    healthcheck: *healthcheck-banco
+    networks: [multaja-net]
+
+  db-notificacao:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: multaja_notificacao
+      POSTGRES_USER: ${DB_NOTIFICACAO_USUARIO:-multaja}
+      POSTGRES_PASSWORD: ${DB_NOTIFICACAO_SENHA:-multaja_notificacao_senha}
+    volumes:
+      - dados-notificacao:/var/lib/postgresql/data
+    healthcheck: *healthcheck-banco
+    networks: [multaja-net]
+
+  db-contestacao:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: multaja_contestacao
+      POSTGRES_USER: ${DB_CONTESTACAO_USUARIO:-multaja}
+      POSTGRES_PASSWORD: ${DB_CONTESTACAO_SENHA:-multaja_contestacao_senha}
+    volumes:
+      - dados-contestacao:/var/lib/postgresql/data
+    healthcheck: *healthcheck-banco
+    networks: [multaja-net]
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: spring-cloud/eureka-server/Dockerfile
+    environment:
+      EUREKA_HOST: eureka-server
+      TZ: America/Sao_Paulo
+    ports:
+      - "8761:8761"
+    networks: [multaja-net]
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: microservices/auth-service/Dockerfile
+    environment:
+      <<: *eureka
+      DB_URL: jdbc:postgresql://db-auth:5432/multaja_auth
+      DB_USUARIO: ${DB_AUTH_USUARIO:-multaja}
+      DB_SENHA: ${DB_AUTH_SENHA:-multaja_auth_senha}
+      JWT_SEGREDO: ${JWT_SEGREDO:-troque-este-segredo-por-um-valor-longo-e-aleatorio-123456}
+    depends_on:
+      db-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [multaja-net]
+
+  notificacao-service:
+    build:
+      context: .
+      dockerfile: microservices/notificacao-service/Dockerfile
+    environment:
+      <<: *eureka
+      DB_URL: jdbc:postgresql://db-notificacao:5432/multaja_notificacao
+      DB_USUARIO: ${DB_NOTIFICACAO_USUARIO:-multaja}
+      DB_SENHA: ${DB_NOTIFICACAO_SENHA:-multaja_notificacao_senha}
+    depends_on:
+      db-notificacao:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [multaja-net]
+
+  contestacao-service:
+    build:
+      context: .
+      dockerfile: microservices/contestacao-service/Dockerfile
+    environment:
+      <<: *eureka
+      DB_URL: jdbc:postgresql://db-contestacao:5432/multaja_contestacao
+      DB_USUARIO: ${DB_CONTESTACAO_USUARIO:-multaja}
+      DB_SENHA: ${DB_CONTESTACAO_SENHA:-multaja_contestacao_senha}
+    depends_on:
+      db-contestacao:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks: [multaja-net]
+
+  gateway:
+    build:
+      context: .
+      dockerfile: spring-cloud/gateway/Dockerfile
+    environment:
+      <<: *eureka
+      JWT_SEGREDO: ${JWT_SEGREDO:-troque-este-segredo-por-um-valor-longo-e-aleatorio-123456}
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      notificacao-service:
+        condition: service_healthy
+      contestacao-service:
+        condition: service_healthy
+    networks: [multaja-net]
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks: [multaja-net]
+
+volumes:
+  dados-auth:
+  dados-notificacao:
+  dados-contestacao:
+
+networks:
+  multaja-net:
+    driver: bridge
