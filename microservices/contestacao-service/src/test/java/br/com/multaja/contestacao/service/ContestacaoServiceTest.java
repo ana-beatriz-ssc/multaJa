@@ -151,7 +151,7 @@ class ContestacaoServiceTest {
 
     @Test
     void deveAceitarContestacaoEEncerrarNotificacao() {
-        when(contestacaoRepository.findById(5L)).thenReturn(Optional.of(aguardandoAnalise()));
+        when(contestacaoRepository.findByIdParaAtualizacao(5L)).thenReturn(Optional.of(aguardandoAnalise()));
 
         ContestacaoDTO resultado = service.responder(admin, 5L, new RespostaContestacaoDTO(DecisaoContestacao.ACEITAR, null));
 
@@ -162,7 +162,7 @@ class ContestacaoServiceTest {
 
     @Test
     void deveExigirJustificativaAoRejeitar() {
-        when(contestacaoRepository.findById(5L)).thenReturn(Optional.of(aguardandoAnalise()));
+        when(contestacaoRepository.findByIdParaAtualizacao(5L)).thenReturn(Optional.of(aguardandoAnalise()));
 
         assertThatThrownBy(() -> service.responder(admin, 5L, new RespostaContestacaoDTO(DecisaoContestacao.REJEITAR, "   ")))
                 .isInstanceOf(RequisicaoInvalidaException.class)
@@ -172,7 +172,7 @@ class ContestacaoServiceTest {
 
     @Test
     void deveRejeitarComJustificativaEEncerrarNotificacao() {
-        when(contestacaoRepository.findById(5L)).thenReturn(Optional.of(aguardandoAnalise()));
+        when(contestacaoRepository.findByIdParaAtualizacao(5L)).thenReturn(Optional.of(aguardandoAnalise()));
 
         ContestacaoDTO resultado = service.responder(admin, 5L,
                 new RespostaContestacaoDTO(DecisaoContestacao.REJEITAR, "Infração registrada em vídeo."));
@@ -186,7 +186,7 @@ class ContestacaoServiceTest {
     void deveRecusarRespostaDeContestacaoQueNaoEstaAguardandoAnalise() {
         Contestacao jaAnalisada = aguardandoAnalise();
         jaAnalisada.responder(StatusContestacao.ACEITA, null, AGORA);
-        when(contestacaoRepository.findById(5L)).thenReturn(Optional.of(jaAnalisada));
+        when(contestacaoRepository.findByIdParaAtualizacao(5L)).thenReturn(Optional.of(jaAnalisada));
 
         assertThatThrownBy(() -> service.responder(admin, 5L, new RespostaContestacaoDTO(DecisaoContestacao.ACEITAR, null)))
                 .isInstanceOf(ConflitoException.class);

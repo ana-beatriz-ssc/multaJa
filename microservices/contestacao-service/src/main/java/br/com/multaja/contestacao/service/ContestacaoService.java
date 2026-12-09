@@ -91,7 +91,7 @@ public class ContestacaoService {
     @Transactional
     public ContestacaoDTO responder(UsuarioAutenticado usuario, Long id, RespostaContestacaoDTO resposta) {
         usuario.exigirPerfil(Perfil.ADMIN);
-        Contestacao contestacao = contestacaoRepository.findById(id)
+        Contestacao contestacao = contestacaoRepository.findByIdParaAtualizacao(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Contestação não encontrada."));
         if (contestacao.getStatus() != StatusContestacao.AGUARDANDO_ANALISE) {
             throw new ConflitoException("Esta contestação já foi analisada e não pode ser respondida novamente.");
