@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      default-filters:
+        - StripPrefix=1
+      routes:
+        - id: autenticacao
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+        - id: unidades
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/unidades/**
+        - id: notificacoes
+          uri: lb://notificacao-service
+          predicates:
+            - Path=/api/notificacoes/**
+        - id: contestacoes
+          uri: lb://contestacao-service
+          predicates:
+            - Path=/api/contestacoes/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 15
+
+jwt:
+  segredo: ${JWT_SEGREDO}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
