@@ -1,0 +1,9 @@
+rootProject.name = 'multaja'
+
+include 'api'
+include 'util'
+include 'microservices:auth-service'
+include 'microservices:notificacao-service'
+include 'microservices:contestacao-service'
+include 'spring-cloud:eureka-server'
+include 'spring-cloud:gateway'

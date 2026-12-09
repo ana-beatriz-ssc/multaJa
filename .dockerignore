@@ -1,0 +1,10 @@
+**/build
+**/.gradle
+**/node_modules
+**/dist
+frontend
+scripts
+.git
+.idea
+.vscode
+.env

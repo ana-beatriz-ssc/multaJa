@@ -1,0 +1,24 @@
+# gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# node
+node_modules/
+dist/
+
+# ambiente
+.env
+
+# ide
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+out/
+*.swp
+.DS_Store
+Thumbs.db
