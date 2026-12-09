@@ -36,21 +36,21 @@ Para apagar também os dados dos bancos, use `docker compose down -v`.
 | Serviço | URL |
 | --- | --- |
 | Frontend | http://localhost:3000 |
-| API (gateway) | http://localhost:8080/api |
+| API (gateway) | http://localhost:8080/api (só na própria máquina; pela rede use http://IP-DA-MAQUINA:3000/api) |
 | Painel do Eureka | http://localhost:8761 |
 
-Os bancos e os microsserviços não são expostos para fora da rede `multaja-net`. Toda chamada à API passa pelo gateway, que valida o token JWT. As rotas usadas só entre serviços exigem também o token interno (`TOKEN_INTERNO`).
+Os bancos e os microsserviços não são expostos para fora da rede `multaja-net`. Toda chamada à API passa pelo gateway, que limita o excesso de requisições por IP (429) e valida o token JWT. As rotas usadas só entre serviços exigem também o token interno (`TOKEN_INTERNO`).
 
 ## Credenciais do seed
 
 | Perfil | E-mail | Senha | Unidades |
 | --- | --- | --- | --- |
 | Administrador | admin@multaja.com | Admin@123 | — |
-| Proprietário | ana@multaja.com | Prop@123 | Bloco A — Apto 101 e Bloco A — Apto 102 |
-| Proprietário | bruno@multaja.com | Prop@123 | Bloco B — Apto 201 |
-| Proprietário | carla@multaja.com | Prop@123 | Bloco C — Apto 301 |
+| Proprietário | anabeatriz@multaja.com | Prop@123 | Bloco A — Apto 101 e Bloco A — Apto 102 |
+| Proprietário | diego@multaja.com | Prop@123 | Bloco B — Apto 201 |
+| Proprietário | jose@multaja.com | Prop@123 | Bloco C — Apto 301 |
 
-O seed também cria notificações de demonstração: uma pendente dentro do prazo e outra com o prazo expirado (registrada há 10 dias) para a Ana, e notificações pendentes para o Bruno e para a Carla.
+O seed também cria notificações de demonstração: uma pendente dentro do prazo e outra com o prazo expirado (registrada há 10 dias) para a Ana Beatriz, e notificações pendentes para o Diego Bruno e para o José Nelson.
 
 ## Testes
 

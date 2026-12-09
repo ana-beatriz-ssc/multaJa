@@ -42,6 +42,13 @@ eureka:
 jwt:
   segredo: ${JWT_SEGREDO}
 
+# limites por IP do cliente; respostas acima do limite recebem 429 com Retry-After
+limite:
+  geral:
+    requisicoes-por-minuto: ${LIMITE_REQUISICOES_POR_MINUTO:120}
+  login:
+    falhas-por-minuto: ${LIMITE_FALHAS_LOGIN_POR_MINUTO:5}
+
 management:
   endpoints:
     web:

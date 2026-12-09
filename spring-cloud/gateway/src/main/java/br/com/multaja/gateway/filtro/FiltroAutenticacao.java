@@ -4,7 +4,6 @@ import br.com.multaja.api.CabecalhosInternos;
 import br.com.multaja.api.CabecalhosUsuario;
 import br.com.multaja.util.jwt.DadosToken;
 import br.com.multaja.util.jwt.JwtUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.ExpiredJwtException;
 import org.slf4j.Logger;
@@ -14,18 +13,12 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
-import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.nio.charset.StandardCharsets;
-import java.time.OffsetDateTime;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -102,19 +95,6 @@ public class FiltroAutenticacao implements GlobalFilter, Ordered {
     }
 
     private Mono<Void> responderErro(ServerWebExchange exchange, HttpStatus status, String mensagem) {
-        ServerHttpResponse resposta = exchange.getResponse();
-        resposta.setStatusCode(status);
-        resposta.getHeaders().setContentType(new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8));
-        Map<String, Object> corpo = new LinkedHashMap<>();
-        corpo.put("status", status.value());
-        corpo.put("mensagem", mensagem);
-        corpo.put("timestamp", OffsetDateTime.now().toString());
-        byte[] bytes;
-        try {
-            bytes = objectMapper.writeValueAsBytes(corpo);
-        } catch (JsonProcessingException e) {
-            bytes = ("{\"status\":" + status.value() + "}").getBytes(StandardCharsets.UTF_8);
-        }
-        return resposta.writeWith(Mono.just(resposta.bufferFactory().wrap(bytes)));
+        return RespostaErro.escrever(exchange, objectMapper, status, mensagem);
     }
 }

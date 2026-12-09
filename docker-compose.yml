@@ -114,8 +114,12 @@ services:
     environment:
       <<: *eureka
       JWT_SEGREDO: ${JWT_SEGREDO:-troque-este-segredo-por-um-valor-longo-e-aleatorio-123456}
+      LIMITE_REQUISICOES_POR_MINUTO: ${LIMITE_REQUISICOES_POR_MINUTO:-120}
+      LIMITE_FALHAS_LOGIN_POR_MINUTO: ${LIMITE_FALHAS_LOGIN_POR_MINUTO:-5}
+    # so a propria maquina acessa o gateway direto (Postman, scripts); a rede passa pelo Nginx (:3000),
+    # que informa o IP real do cliente usado no limite de requisicoes
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       eureka-server:
         condition: service_healthy

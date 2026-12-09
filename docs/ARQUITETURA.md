@@ -16,8 +16,8 @@ flowchart LR
         ND[("db-notificacao · PostgreSQL")]
         CD[("db-contestacao · PostgreSQL")]
     end
-    B -->|"HTML / JS / CSS · host :3000"| F
-    B -->|"REST/JSON + JWT · host :8080/api"| G
+    B -->|"HTML / JS / CSS e /api · host :3000"| F
+    F -->|"proxy /api · X-Forwarded-For"| G
     G -->|"lb://auth-service"| A
     G -->|"lb://notificacao-service"| N
     G -->|"lb://contestacao-service"| C
@@ -32,9 +32,9 @@ flowchart LR
     C -.->|"registro"| E
 ```
 
-O navegador baixa a aplicação React do Nginx e faz todas as chamadas de API ao gateway. O Eureka só fornece o catálogo de instâncias: o gateway e os clientes Feign usam os nomes lógicos (`lb://auth-service` etc.) e o Spring Cloud LoadBalancer escolhe a instância. As requisições de negócio não passam pelo Eureka.
+O navegador baixa a aplicação React do Nginx e faz as chamadas de API em `/api` no próprio Nginx, que as repassa ao gateway acrescentando o IP real do cliente no `X-Forwarded-For`. O Eureka só fornece o catálogo de instâncias: o gateway e os clientes Feign usam os nomes lógicos (`lb://auth-service` etc.) e o Spring Cloud LoadBalancer escolhe a instância. As requisições de negócio não passam pelo Eureka.
 
-O Compose publica apenas as portas 3000 (frontend), 8080 (gateway) e 8761 (painel do Eureka). Os microsserviços e os bancos ficam acessíveis somente dentro da rede `multaja-net`. Cada serviço tem o próprio banco e o próprio volume; nenhum serviço lê o banco de outro.
+O Compose publica apenas as portas 3000 (frontend, aberta à rede local, inclusive para celulares), 8080 (gateway, só em `127.0.0.1`, para Postman e scripts na própria máquina) e 8761 (painel do Eureka). Os microsserviços e os bancos ficam acessíveis somente dentro da rede `multaja-net`. Cada serviço tem o próprio banco e o próprio volume; nenhum serviço lê o banco de outro.
 
 ## Organização do código
 
@@ -45,10 +45,10 @@ O projeto segue o modelo Gradle multiprojeto apresentado nas aulas:
 | `api` | Contratos compartilhados: DTOs, enums de status, cabeçalhos e a regra de prazo (`PrazoContestacao`) |
 | `util` | Código transversal: tratamento global de exceções, JWT, leitura do usuário autenticado, token interno e tradução de falhas Feign |
 | `microservices/auth-service` | Login, usuários e unidades (seed) |
-| `microservices/notificacao-service` | Registro, listagem, filtros e transições de status das notificações |
+| `microservices/notificacao-service` | Registro, listagem, filtros, edição, exclusão e transições de status das notificações |
 | `microservices/contestacao-service` | Contestações, prazo, decisão do administrador |
 | `spring-cloud/eureka-server` | Service discovery |
-| `spring-cloud/gateway` | Entrada única, validação do JWT, bloqueio das rotas internas |
+| `spring-cloud/gateway` | Entrada única, limite de requisições por IP, validação do JWT, bloqueio das rotas internas |
 | `frontend` | React + Vite + TypeScript servido pelo Nginx |
 
 Dentro de cada microssserviço as camadas são `controller → service → repository`, com `entity` para o mapeamento JPA, `dto` para entrada e saída e `client` para as chamadas a outro serviço. Os controllers só recebem, validam (`@Valid`) e devolvem; as regras de perfil, posse, prazo e status ficam nos services. Nenhuma entidade é devolvida diretamente pela API.
@@ -58,7 +58,7 @@ Dentro de cada microssserviço as camadas são `controller → service → repos
 | Parte | Tecnologia |
 |---|---|
 | Serviços | Java 17, Spring Boot 3.3, Spring Web, Spring Data JPA, Bean Validation |
-| Spring Cloud | 2023.0: Netflix Eureka, Spring Cloud Gateway, OpenFeign, LoadBalancer |
+| Spring Cloud | 2023.0: Netflix Eureka, Spring Cloud Gateway (com limite de requisições por IP), OpenFeign, LoadBalancer |
 | Resiliência | Resilience4j (circuit breaker com fallback nos clientes Feign) |
 | Segurança | JWT (jjwt 0.12, HS256), senhas com BCrypt |
 | Persistência | PostgreSQL 16, um banco por microsserviço |
@@ -70,7 +70,7 @@ Dentro de cada microssserviço as camadas são `controller → service → repos
 
 | Origem | Destino | Como | Para quê |
 |---|---|---|---|
-| Frontend | gateway | REST/JSON com `Authorization: Bearer` | Todas as operações |
+| Frontend | gateway | REST/JSON com `Authorization: Bearer`, via proxy do Nginx | Todas as operações |
 | gateway | auth-service | `lb://auth-service` | `/api/auth/**`, `/api/unidades` |
 | gateway | notificacao-service | `lb://notificacao-service` | `/api/notificacoes/**` |
 | gateway | contestacao-service | `lb://contestacao-service` | `/api/contestacoes/**` |
@@ -95,6 +95,28 @@ Dentro de cada microssserviço as camadas são `controller → service → repos
 
 Transições de status aceitas pelo notificacao-service: `PENDENTE → CONTESTADA → ENCERRADA`. Qualquer outra retorna 409.
 
+## Edição e exclusão de notificações
+
+Além do escopo mínimo, o administrador pode corrigir ou remover uma notificação **enquanto ela estiver Pendente**, completando o CRUD:
+
+- `PUT /api/notificacoes/{id}` troca unidade, tipo, descrição e data da ocorrência, com as mesmas validações do registro. Se a unidade mudar, o proprietário é consultado de novo no auth-service. A data de registro não muda, então o prazo de contestação continua o mesmo.
+- `DELETE /api/notificacoes/{id}` remove a notificação (204).
+- Proprietário: 403. Notificação Contestada ou Encerrada: 409, porque depois de contestada ela precisa continuar como o proprietário a viu.
+- Edição, exclusão e mudança de status leem a linha com bloqueio pessimista, então não se atropelam. Se o administrador excluir a notificação enquanto o proprietário contesta, a chamada de mudança de status recebe 404 e o contestacao-service desfaz a contestação, como em qualquer outra falha.
+
+## Limite de requisições
+
+O gateway barra o excesso de requisições antes de validar o token (`FiltroLimiteRequisicoes`, ordem -200), como visto na Aula 04 ("bloqueia excesso de cliques na porta de entrada"):
+
+| Limite | Padrão | Variável |
+|---|---|---|
+| Requisições por IP, em qualquer rota | 120 por minuto | `LIMITE_REQUISICOES_POR_MINUTO` |
+| Logins com senha errada (401) por IP | 5 por minuto | `LIMITE_FALHAS_LOGIN_POR_MINUTO` |
+
+Acima do limite a resposta é **429** com o cabeçalho `Retry-After` e a mensagem no formato padrão. O algoritmo é um balde de fichas: as fichas voltam aos poucos, sem esperar a virada do minuto. Logins certos não gastam o limite de falhas, então só quem erra a senha várias vezes é bloqueado. Enquanto o bloqueio dura, até a senha certa recebe 429; ele termina sozinho após alguns segundos.
+
+O IP vem da última entrada do `X-Forwarded-For`, que é a que o Nginx acrescenta. As anteriores podem ter sido inventadas pelo cliente e são ignoradas. Por isso a porta 8080 do gateway só aceita conexões da própria máquina: quem está na rede só alcança a API pelo Nginx.
+
 ## Tratamento de erros
 
 Todos os serviços usam o `TratadorGlobalExcecoes` do módulo `util`, que devolve `{status, mensagem, timestamp}`. Nas chamadas Feign, erros 4xx do serviço remoto são repassados com o mesmo status e mensagem (por exemplo, 404 de notificação inexistente); falhas de rede, 5xx e circuito aberto viram 503 com a mensagem "Serviço temporariamente indisponível". O fallback nunca devolve dados inventados.
@@ -112,6 +134,8 @@ Todos os serviços usam o `TratadorGlobalExcecoes` do módulo `util`, que devolv
 | RF-P02 Notificações das suas unidades | filtro por `X-Usuario-Unidades` no `NotificacaoService`; 403 para outras unidades |
 | RF-P03 Contestação no prazo | contestacao-service `POST /contestacoes`; `PrazoContestacao`; uma por notificação |
 | RF-P04 Acompanhamento do resultado | `GET /contestacoes/notificacao/{id}`; tela `ProprietarioDetalhe` |
+| Extra: edição e exclusão (CRUD) | notificacao-service `PUT` e `DELETE /notificacoes/{id}`; telas `AdminDetalhe` e `AdminNovaNotificacao` |
+| Arquitetura (Aula 04): limite no gateway | `FiltroLimiteRequisicoes` e `LimitadorRequisicoes` no gateway |
 
 ## Testes
 
@@ -120,9 +144,9 @@ Todos os serviços usam o `TratadorGlobalExcecoes` do módulo `util`, que devolv
 | `api` | Limites do prazo de 5 dias corridos e fuso de Brasília |
 | `util` | JWT (válido, adulterado, expirado, outro segredo) e token interno |
 | `auth-service` | Login, unidades no token, 401 sem revelar se o e-mail existe |
-| `notificacao-service` | Registro só pelo administrador, posse da unidade, transições de status |
+| `notificacao-service` | Registro só pelo administrador, posse da unidade, transições de status, edição e exclusão só de Pendentes |
 | `contestacao-service` | Prazo, status, duplicidade, posse, decisão, justificativa, falha remota |
-| `gateway` | 401, identidade vinda do JWT, remoção de cabeçalhos forjados, rotas internas |
+| `gateway` | 401, identidade vinda do JWT, remoção de cabeçalhos forjados, rotas internas, 429 no excesso de requisições e de logins errados, IP do `X-Forwarded-For` |
 
 `./gradlew build` roda todos. Com o sistema no ar, `scripts/teste-ponta-a-ponta.sh` percorre o fluxo completo pelo gateway, incluindo a queda do notificacao-service. O arquivo [requests.http](requests.http) traz as mesmas chamadas para execução manual.
 
@@ -132,5 +156,6 @@ Todos os serviços usam o `TratadorGlobalExcecoes` do módulo `util`, que devolv
 - O esquema é criado com `ddl-auto: update`, sem migrações versionadas.
 - Não há refresh token nem revogação de token no servidor; sair apenas apaga a sessão no navegador.
 - As listas não são paginadas.
+- O limite de requisições fica na memória do gateway. Com várias réplicas do gateway, cada uma contaria separadamente; nesse caso o caminho seria o `RequestRateLimiter` do Spring Cloud Gateway com Redis.
 - As notificações de demonstração do seed são criadas uma única vez; com o passar dos dias a notificação "dentro do prazo" também expira. Para novas demonstrações, registre uma notificação nova.
 - Os valores padrão de segredo, token interno e senhas no `docker-compose.yml` servem só para demonstração local.
