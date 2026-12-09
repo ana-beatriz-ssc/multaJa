@@ -1275,13 +1275,32 @@ textarea:focus {
 
 /* login */
 
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .login {
+  --vidro-borda: rgba(255, 255, 255, 0.85);
+  --vidro-sombra: 0 14px 34px rgba(35, 64, 150, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
   padding: 24px;
   position: relative;
+}
+
+[data-tema='escuro'] .login {
+  --vidro-borda: rgba(126, 162, 255, 0.18);
+  --vidro-sombra: 0 14px 34px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .login-tema {
@@ -1374,25 +1393,309 @@ textarea:focus {
   align-self: center;
   justify-self: center;
   width: 100%;
-  max-width: 430px;
+  max-width: 440px;
   padding: 40px;
   background: var(--superficie);
   border-radius: 32px;
   box-shadow: var(--sombra-forte);
+  text-align: center;
+  position: relative;
+  z-index: 1;
 }
 
-.login-marca-movel {
+/* emblema em vidro */
+
+.login-emblema {
+  width: 104px;
+  height: 104px;
+  margin: 0 auto 18px;
+  padding: 16px;
+  border-radius: 30px;
+  background: var(--superficie-vidro);
+  border: 1px solid var(--vidro-borda);
+  box-shadow: var(--vidro-sombra), inset 0 -10px 24px rgba(59, 108, 246, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.login-nome {
   display: none;
-  margin-bottom: 24px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--azul);
+  margin: 0 0 6px;
 }
 
 .login-titulo {
   font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .login-subtitulo {
   color: var(--texto-secundario);
   margin: 8px 0 28px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* formulario */
+
+.login-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.login-campo {
+  position: relative;
+  display: block;
+}
+
+.login-campo-icone {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  color: var(--texto-suave);
+  pointer-events: none;
+  transition: color var(--transicao);
+}
+
+.login-campo input {
+  height: 58px;
+  padding: 0 56px 0 56px;
+  font-size: 1rem;
+  border-radius: 20px;
+  background: var(--superficie-vidro);
+  border: 1px solid var(--vidro-borda);
+  box-shadow: inset 0 2px 5px rgba(35, 64, 150, 0.06), 0 6px 18px rgba(35, 64, 150, 0.06);
+}
+
+.login-campo input:focus {
+  border-color: var(--azul);
+  box-shadow: 0 0 0 4px var(--foco), 0 6px 18px rgba(35, 64, 150, 0.08);
+}
+
+.login-campo:focus-within .login-campo-icone {
+  color: var(--azul);
+}
+
+.login-ver-senha {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+  transition: color var(--transicao), background-color var(--transicao);
+}
+
+.login-ver-senha:hover {
+  color: var(--azul);
+  background: var(--azul-suave);
+}
+
+.login-ver-senha:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--foco);
+}
+
+.login-lembrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--texto-secundario);
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.login-lembrar input {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--azul);
+  cursor: pointer;
+}
+
+.login-botao {
+  position: relative;
+  height: 60px;
+  margin-top: 6px;
+  border: none;
+  border-radius: var(--pilula);
+  background: var(--gradiente-primario);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 14px 30px rgba(59, 108, 246, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform var(--transicao), box-shadow var(--transicao), opacity var(--transicao);
+}
+
+.login-botao:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 36px rgba(59, 108, 246, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.login-botao:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.login-botao:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--foco), 0 14px 30px rgba(59, 108, 246, 0.36);
+}
+
+.login-botao:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.login-botao-seta {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* extras do celular: bolhas, atalhos e lema */
+
+.login-bolhas,
+.login-extras {
+  display: none;
+}
+
+.login-bolha {
+  position: absolute;
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), color-mix(in srgb, var(--azul) 16%, transparent));
+  border: 1px solid var(--vidro-borda);
+  box-shadow: inset -10px -12px 28px color-mix(in srgb, var(--azul) 22%, transparent), 0 16px 40px rgba(35, 64, 150, 0.1);
+}
+
+[data-tema='escuro'] .login-bolha {
+  background: linear-gradient(145deg, rgba(126, 162, 255, 0.16), rgba(19, 31, 69, 0.4));
+}
+
+.login-bolha-1 {
+  width: 260px;
+  height: 260px;
+  top: -130px;
+  left: -120px;
+  outline: 14px solid color-mix(in srgb, var(--azul) 14%, transparent);
+}
+
+.login-bolha-2 {
+  width: 150px;
+  height: 150px;
+  top: 24%;
+  right: -80px;
+}
+
+.login-bolha-3 {
+  width: 200px;
+  height: 200px;
+  bottom: -110px;
+  left: -90px;
+}
+
+.login-bolha-4 {
+  width: 300px;
+  height: 300px;
+  bottom: -170px;
+  right: -150px;
+  outline: 14px solid color-mix(in srgb, var(--azul) 10%, transparent);
+}
+
+.login-divisor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 30px 0 18px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--texto-secundario);
+}
+
+.login-divisor::before,
+.login-divisor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--borda-forte);
+}
+
+.login-atalhos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.login-atalhos li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.login-atalho-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  color: var(--azul);
+  background: var(--superficie-vidro);
+  border: 1px solid var(--vidro-borda);
+  box-shadow: var(--vidro-sombra);
+}
+
+.login-lema {
+  margin: 28px 0 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.login-lema span {
+  margin: 0 6px;
+  color: var(--azul);
 }
 
 /* responsivo */
@@ -1409,21 +1712,61 @@ textarea:focus {
   .login {
     grid-template-columns: 1fr;
     align-content: center;
-    background: var(--gradiente-login);
-    padding: 20px;
+    min-height: 100svh;
+    padding: 72px 24px 36px;
+    overflow: hidden;
   }
 
   .login-apresentacao {
     display: none;
   }
 
-  .login-marca-movel {
-    display: inline-flex;
+  .login-bolhas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .login-extras,
+  .login-nome {
+    display: block;
+  }
+
+  .login-cartao {
+    max-width: 420px;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .login-emblema {
+    width: 128px;
+    height: 128px;
+    padding: 20px;
+    border-radius: 38px;
+    margin-bottom: 22px;
+  }
+
+  .login-titulo {
+    font-size: 2.15rem;
   }
 
   .login-tema {
     top: 20px;
     right: 20px;
+  }
+
+  .login-tema .botao-icone {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    color: var(--texto);
+    background: var(--superficie-vidro);
+    border: 1px solid var(--vidro-borda);
+    box-shadow: var(--vidro-sombra);
+    backdrop-filter: blur(10px);
   }
 }
 
@@ -1602,10 +1945,6 @@ textarea:focus {
 
   .acoes-formulario .botao {
     flex: 1 1 auto;
-  }
-
-  .login-cartao {
-    padding: 32px 24px;
   }
 
   .dialogo-acoes {

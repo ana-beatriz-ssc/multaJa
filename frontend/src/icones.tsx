@@ -115,6 +115,35 @@ export const IconeAlerta = (p: Props) => (
   </Icone>
 );
 
+export const IconeEmail = (p: Props) => (
+  <Icone {...p}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="3" />
+    <path d="M4.5 7.5l7.5 5.5 7.5-5.5" />
+  </Icone>
+);
+
+export const IconeCadeado = (p: Props) => (
+  <Icone {...p}>
+    <rect x="4.5" y="10.5" width="15" height="10" rx="3" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2" />
+  </Icone>
+);
+
+export const IconeOlho = (p: Props) => (
+  <Icone {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icone>
+);
+
+export const IconeOlhoFechado = (p: Props) => (
+  <Icone {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M4 4l16 16" />
+  </Icone>
+);
+
 const IconeBarulho = (p: Props) => (
   <Icone {...p}>
     <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" />
