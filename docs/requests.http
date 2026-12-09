@@ -1,7 +1,7 @@
 ### MultaJá: roteiro de requisições pelo gateway
 ### Use com a extensão REST Client do VS Code (ou como referência no Postman/curl).
 ### Execute na ordem: cada login guarda o token usado nas requisições seguintes.
-### IDs das unidades em banco novo: 1 = A-101 (Ana), 2 = A-102 (Ana), 3 = B-201 (Bruno), 4 = C-301 (Carla).
+### IDs das unidades em banco novo: 1 = A-101 (Ana Beatriz), 2 = A-102 (Ana Beatriz), 3 = B-201 (Diego Bruno), 4 = C-301 (José Nelson).
 
 @api = http://localhost:8080/api
 
@@ -12,32 +12,32 @@ Content-Type: application/json
 
 {"email": "admin@multaja.com", "senha": "Admin@123"}
 
-### 2. Login da proprietária Ana (200)
+### 2. Login da proprietária Ana Beatriz (200)
 # @name loginAna
 POST {{api}}/auth/login
 Content-Type: application/json
 
-{"email": "ana@multaja.com", "senha": "Prop@123"}
+{"email": "anabeatriz@multaja.com", "senha": "Prop@123"}
 
-### 3. Login do proprietário Bruno (200)
-# @name loginBruno
+### 3. Login do proprietário Diego Bruno (200)
+# @name loginDiego
 POST {{api}}/auth/login
 Content-Type: application/json
 
-{"email": "bruno@multaja.com", "senha": "Prop@123"}
+{"email": "diego@multaja.com", "senha": "Prop@123"}
 
 ### 4. Senha errada (401)
 POST {{api}}/auth/login
 Content-Type: application/json
 
-{"email": "ana@multaja.com", "senha": "errada"}
+{"email": "anabeatriz@multaja.com", "senha": "errada"}
 
 ### 5. Sem token (401)
 GET {{api}}/notificacoes
 
 @admin = {{loginAdmin.response.body.token}}
 @ana = {{loginAna.response.body.token}}
-@bruno = {{loginBruno.response.body.token}}
+@diego = {{loginDiego.response.body.token}}
 
 ### 6. Administrador lista as unidades (200)
 GET {{api}}/unidades
@@ -82,15 +82,15 @@ Content-Type: application/json
 GET {{api}}/notificacoes?unidadeId=1&status=PENDENTE
 Authorization: Bearer {{admin}}
 
-### 13. RF-P02: Ana vê apenas as notificações das suas unidades (200)
+### 13. RF-P02: Ana Beatriz vê apenas as notificações das suas unidades (200)
 GET {{api}}/notificacoes
 Authorization: Bearer {{ana}}
 
-### 14. Bruno não acessa notificação da Ana (403)
+### 14. Diego Bruno não acessa notificação da Ana Beatriz (403)
 GET {{api}}/notificacoes/{{notificacao}}
-Authorization: Bearer {{bruno}}
+Authorization: Bearer {{diego}}
 
-### 15. RF-P03: Ana contesta dentro do prazo (201, Aguardando análise)
+### 15. RF-P03: Ana Beatriz contesta dentro do prazo (201, Aguardando análise)
 # @name contestacao
 POST {{api}}/contestacoes
 Authorization: Bearer {{ana}}
@@ -150,7 +150,7 @@ Content-Type: application/json
 
 {"decisao": "ACEITAR"}
 
-### 24. RF-P04: Ana vê o resultado e a justificativa (200)
+### 24. RF-P04: Ana Beatriz vê o resultado e a justificativa (200)
 GET {{api}}/contestacoes/notificacao/{{notificacao}}
 Authorization: Bearer {{ana}}
 
@@ -158,11 +158,11 @@ Authorization: Bearer {{ana}}
 GET {{api}}/notificacoes/{{notificacao}}
 Authorization: Bearer {{ana}}
 
-### 26. Bruno não vê a contestação da Ana (403)
+### 26. Diego Bruno não vê a contestação da Ana Beatriz (403)
 GET {{api}}/contestacoes/notificacao/{{notificacao}}
-Authorization: Bearer {{bruno}}
+Authorization: Bearer {{diego}}
 
-### 27. Prazo expirado: liste as notificações da Ana (passo 13), pegue o id da que foi
+### 27. Prazo expirado: liste as notificações da Ana Beatriz (passo 13), pegue o id da que foi
 ### registrada há 10 dias pelo seed e troque abaixo. Esperado: 422.
 POST {{api}}/contestacoes
 Authorization: Bearer {{ana}}

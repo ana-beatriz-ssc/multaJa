@@ -40,15 +40,15 @@ public class CargaInicial implements CommandLineRunner {
 
         // a ordem de insercao define os ids usados pela carga inicial do notificacao-service
         usuarioRepository.save(new Usuario("Administrador", "admin@multaja.com", senhaAdmin, Perfil.ADMIN));
-        Usuario ana = usuarioRepository.save(new Usuario("Ana Souza", "ana@multaja.com", senhaProprietario, Perfil.PROPRIETARIO));
-        Usuario bruno = usuarioRepository.save(new Usuario("Bruno Lima", "bruno@multaja.com", senhaProprietario, Perfil.PROPRIETARIO));
-        Usuario carla = usuarioRepository.save(new Usuario("Carla Mendes", "carla@multaja.com", senhaProprietario, Perfil.PROPRIETARIO));
+        Usuario anaBeatriz = usuarioRepository.save(new Usuario("Ana Beatriz", "anabeatriz@multaja.com", senhaProprietario, Perfil.PROPRIETARIO));
+        Usuario diegoBruno = usuarioRepository.save(new Usuario("Diego Bruno", "diego@multaja.com", senhaProprietario, Perfil.PROPRIETARIO));
+        Usuario joseNelson = usuarioRepository.save(new Usuario("José Nelson", "jose@multaja.com", senhaProprietario, Perfil.PROPRIETARIO));
 
         unidadeRepository.saveAll(List.of(
-                new Unidade("Bloco A — Apto 101", ana.getId()),
-                new Unidade("Bloco A — Apto 102", ana.getId()),
-                new Unidade("Bloco B — Apto 201", bruno.getId()),
-                new Unidade("Bloco C — Apto 301", carla.getId())));
+                new Unidade("Bloco A — Apto 101", anaBeatriz.getId()),
+                new Unidade("Bloco A — Apto 102", anaBeatriz.getId()),
+                new Unidade("Bloco B — Apto 201", diegoBruno.getId()),
+                new Unidade("Bloco C — Apto 301", joseNelson.getId())));
 
         log.info("Carga inicial concluída: 4 usuários e 4 unidades criados.");
     }

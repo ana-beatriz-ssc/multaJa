@@ -103,9 +103,9 @@ TOKEN_ADMIN="$(campo "$CORPO" token)"
 verificar "Login válido do administrador retorna token" \
   "$(condicao test "$STATUS" = 200 -a -n "$TOKEN_ADMIN")"
 
-requisitar POST /auth/login "" '{"email":"ana@multaja.com","senha":"Prop@123"}'
+requisitar POST /auth/login "" '{"email":"anabeatriz@multaja.com","senha":"Prop@123"}'
 TOKEN_ANA="$(campo "$CORPO" token)"
-verificar "Login válido da proprietária Ana retorna token e perfil PROPRIETARIO" \
+verificar "Login válido da proprietária Ana Beatriz retorna token e perfil PROPRIETARIO" \
   "$(condicao test "$STATUS" = 200 -a -n "$TOKEN_ANA" -a "$(campo "$CORPO" perfil)" = PROPRIETARIO)"
 
 requisitar POST /auth/login "" '{"email":"admin@multaja.com","senha":"senha-errada"}'
@@ -234,9 +234,9 @@ requisitar GET "/contestacoes/notificacao/$N2" "$TOKEN_ANA"
 verificar "Proprietária vê o resultado e a justificativa do administrador" \
   "$({ test "$STATUS" = 200 -a "$(campo "$CORPO" status)" = REJEITADA && contem "$CORPO" 'Não há registro de liberação da vaga.'; } && echo ok || echo falhou)"
 
-requisitar POST /auth/login "" '{"email":"bruno@multaja.com","senha":"Prop@123"}'
-TOKEN_BRUNO="$(campo "$CORPO" token)"
-requisitar GET "/contestacoes/notificacao/$N2" "$TOKEN_BRUNO"
+requisitar POST /auth/login "" '{"email":"diego@multaja.com","senha":"Prop@123"}'
+TOKEN_DIEGO="$(campo "$CORPO" token)"
+requisitar GET "/contestacoes/notificacao/$N2" "$TOKEN_DIEGO"
 verificar "Outro proprietário não acessa a contestação (403)" "$(condicao test "$STATUS" = 403)"
 
 echo
